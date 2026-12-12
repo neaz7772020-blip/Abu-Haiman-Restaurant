@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مطعم أبو هيمان - المنيو والطلبات</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo العربي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        haymanOrange: '#B45309',
+                        haymanRust: '#9A3412',
+                        haymanBrown: '#6B2D0B',
+                        haymanCream: '#FFFBEB',
+                        haymanBeige: '#FEF9C3',
+                        haymanDark: '#1C1917',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root { color-scheme: light; }
+        html, body {
+            min-height: 100%;
+            background: #FDF8F3 !important;
+            color: #292524;
+        }
+        body { margin: 0; }
+        #menu-container { min-height: 180px; }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        body {
+            background-color: #FDF8F3;
+        }
+    </style>
+</head>
+<body class="text-stone-800 font-sans antialiased selection:bg-haymanOrange selection:text-white pb-28">
+
+    <!-- حاوية الإشعارات العائمة (بديل alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- رأس الصفحة (Header) بنفس ألوان المنيو -->
+    <header class="bg-gradient-to-b from-haymanOrange to-haymanRust text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-3">
+            <div class="flex items-start justify-between gap-2">
+                <!-- اسم المطعم وبياناته -->
+                <div class="flex-1 text-center sm:text-right">
+                    <div class="flex items-center justify-center sm:justify-start gap-2">
+                        <span class="bg-amber-300 text-haymanBrown w-9 h-9 rounded-xl flex items-center justify-center text-lg font-black shadow-sm shrink-0">
+                            <i class="fa-solid fa-utensils"></i>
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-xs">
+                            مطعم أبو هيمان
+                        </h1>
+                    </div>
+                    <p class="text-xs sm:text-sm text-amber-100 font-bold mt-1">
+                        فلافل • برست • شاورما • عصائر طازجة
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 text-[11px] sm:text-xs text-amber-200 mt-1">
+                        <span><i class="fa-solid fa-location-dot ml-1"></i>الصباحة - بني مطر - جوار الصلاحي</span>
+                        <span dir="ltr" class="font-bold text-white bg-black/20 px-2 py-0.5 rounded-md">
+                            <i class="fa-solid fa-phone mr-1 text-amber-300"></i>779530135 - 739308272
+                        </span>
+                    </div>
+                </div>
+
+                <!-- زر إدارة المطعم -->
+                <button onclick="openAdminAuthModal()" title="إدارة العروض والأسعار والواتساب" class="bg-black/25 hover:bg-black/40 active:scale-95 transition text-amber-100 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-white/15 shrink-0">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span class="hidden sm:inline">الإدارة</span>
+                </button>
+            </div>
+
+            <!-- شريط البحث -->
+            <div class="mt-3 relative">
+                <input type="text" id="search-input" oninput="renderMenu()" placeholder="ابحث عن وجبة (شاورما صاروخ، كرسبي، فلافل، عروض...)" 
+                    class="w-full bg-haymanCream text-stone-800 placeholder-stone-500 rounded-xl py-2 pr-9 pl-8 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-inner">
+                <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-haymanOrange text-xs"></i>
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-haymanRust">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط التنقل بين الأقسام (Sticky Tabs) -->
+        <div class="bg-[#FDF8F3] border-b border-amber-200/80 shadow-xs">
+            <div id="category-tabs" class="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <!-- يتم توليد الأزرار تلقائياً -->
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي للمنيو -->
+    <main id="menu-container" class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-6">
+        <!-- يتم توليد الأقسام والوجبات هنا -->
+    </main>
+
+    <!-- تذييل الصفحة مطابق لتصميم المنيو -->
+    <footer class="max-w-3xl mx-auto px-3 sm:px-4 mt-8 mb-6">
+        <div class="bg-haymanDark text-white text-center py-3.5 px-4 rounded-2xl shadow-md border border-stone-700">
+            <p class="text-sm sm:text-base font-extrabold tracking-wide text-amber-200">
+                أهلاً وسهلاً بكم <i class="fa-solid fa-heart text-red-500 mx-1"></i> طعم يجنن وسعر على قد اليد
+            </p>
+        </div>
+    </footer>
+
+    <!-- الشريط السفلي العائم للسلة -->
+    <div id="floating-cart" class="fixed bottom-0 inset-x-0 z-30 p-3 bg-gradient-to-t from-[#FDF8F3] via-[#FDF8F3]/95 to-transparent transition-transform duration-300 translate-y-full">
+        <div class="max-w-3xl mx-auto">
+            <button onclick="openCheckoutModal()" class="w-full bg-haymanBrown hover:bg-haymanRust active:scale-[0.99] transition text-white rounded-2xl p-3.5 shadow-xl shadow-haymanBrown/30 flex items-center justify-between border border-amber-400/30">
+                <div class="flex items-center gap-3">
+                    <div class="relative bg-amber-300 text-haymanBrown w-10 h-10 rounded-xl flex items-center justify-center font-black text-base shadow-xs">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                        <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-amber-200 block font-semibold">إجمالي السلة</span>
+                        <span id="cart-total-bar" class="text-base sm:text-lg font-black text-white">0 ريال</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 bg-haymanOrange px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-xs">
+                    <span>إتمام الطلب</span>
+                    <i class="fa-solid fa-arrow-left"></i>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- نافذة إتمام الطلب والسلة (Checkout Modal / Drawer) -->
+    <div id="checkout-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeCheckoutModal()" class="fixed inset-0 bg-stone-900/65 backdrop-blur-xs"></div>
+        
+        <div class="fixed inset-x-0 bottom-0 sm:inset-y-0 sm:left-0 sm:right-auto w-full sm:max-w-lg bg-[#FDF8F3] rounded-t-3xl sm:rounded-none shadow-2xl flex flex-col max-h-[92vh] sm:h-full z-10 overflow-hidden">
+            <!-- رأس النافذة -->
+            <div class="bg-haymanBrown text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-receipt text-amber-300 text-xl"></i>
+                    <h2 class="text-lg font-black">مراجعة وإرسال الطلب</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearCart()" class="text-xs bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-amber-100 font-bold">
+                        إفراغ
+                    </button>
+                    <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- محتوى السلة القابل للتمرير -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                
+                <!-- الأصناف المختارة -->
+                <div class="bg-white rounded-2xl p-3.5 border border-amber-200/80 shadow-xs">
+                    <h3 class="text-xs font-black text-haymanBrown mb-2.5 flex items-center gap-1.5">
+                        <i class="fa-solid fa-burger text-haymanOrange"></i>
+                        الأصناف المطلوبة
+                    </h3>
+                    <div id="checkout-items-list" class="divide-y divide-amber-100">
+                        <!-- عناصر السلة -->
+                    </div>
+                </div>
+
+                <!-- بيانات الزبون والعنوان و GPS -->
+                <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-xs space-y-3">
+                    <h3 class="text-xs font-black text-haymanBrown flex items-center gap-1.5">
+                        <i class="fa-solid fa-address-card text-haymanOrange"></i>
+                        بيانات التوصيل والتواصل
+                    </h3>
+
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">الاسم *</label>
+                        <input type="text" id="cust-name" placeholder="اكتب اسمك هنا..." class="w-full bg-haymanCream/60 border border-amber-200 rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none focus:border-haymanOrange">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">رقم الجوال *</label>
+                        <input type="tel" id="cust-phone" dir="ltr" placeholder="77xxxxxxx / 73xxxxxxx" class="w-full text-right bg-haymanCream/60 border border-amber-200 rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none focus:border-haymanOrange">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">العنوان التفصيلي *</label>
+                        <input type="text" id="cust-address" placeholder="مثال: الصباحة - جوار مدرسة... أو استلام من المطعم" class="w-full bg-haymanCream/60 border border-amber-200 rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none focus:border-haymanOrange">
+                    </div>
+
+                    <!-- زر رفع الموقع الحالي GPS -->
+                    <div class="bg-amber-50 border border-amber-300/80 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-haymanBrown">إرفاق موقعك الدقيق للمندوب:</span>
+                            <button type="button" id="gps-btn" onclick="captureGPSLocation()" class="bg-haymanOrange hover:bg-haymanRust active:scale-95 transition text-white text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 shrink-0 shadow-xs">
+                                <span>📍 رفع موقعي الحالي GPS</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="cust-gps-url" value="">
+                        <p id="gps-status" class="text-[11px] font-bold text-amber-800 mt-1.5 hidden"></p>
+                    </div>
+                </div>
+
+                <!-- طريقة الدفع واختيار رقم واتساب المطعم -->
+                <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-xs space-y-3">
+                    <h3 class="text-xs font-black text-haymanBrown flex items-center gap-1.5">
+                        <i class="fa-solid fa-wallet text-haymanOrange"></i>
+                        طريقة الدفع
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentType" value="الدفع عند الاستلام (كاش)" checked onchange="toggleWalletInfo()" class="peer hidden">
+                            <div class="p-2.5 rounded-xl border-2 border-stone-200 peer-checked:border-haymanOrange peer-checked:bg-amber-50 text-center transition">
+                                <div class="text-base mb-0.5">💵</div>
+                                <div class="text-xs font-extrabold text-stone-800">الدفع عند الاستلام (كاش)</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentType" value="تحويل محفظة جيب (Jaib)" onchange="toggleWalletInfo()" class="peer hidden">
+                            <div class="p-2.5 rounded-xl border-2 border-stone-200 peer-checked:border-haymanOrange peer-checked:bg-amber-50 text-center transition">
+                                <div class="text-base mb-0.5">📱</div>
+                                <div class="text-xs font-extrabold text-stone-800">تحويل محفظة جيب</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- معلومات التحويل عبر محفظة جيب -->
+                    <div id="jaib-wallet-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs space-y-1.5">
+                        <p class="font-bold text-haymanBrown">حساب التحويل (محفظة جيب):</p>
+                        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-amber-200">
+                            <span id="display-wallet-num" class="font-black text-sm text-haymanRust tracking-wider">779530135</span>
+                            <button type="button" onclick="copyText('display-wallet-num')" class="bg-haymanBrown text-white px-2.5 py-1 rounded-lg font-bold text-[11px]">
+                                نسخ الرقم
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-stone-600">* يرجى إرسال صورة سند التحويل في الواتساب بعد تأكيد الطلب.</p>
+                    </div>
+
+                    <!-- اختيار رقم واتساب المطعم للإرسال -->
+                    <div class="pt-2 border-t border-stone-100">
+                        <label class="block text-xs font-bold text-stone-600 mb-1.5">إرسال الطلب إلى واتساب المطعم:</label>
+                        <select id="target-whatsapp-select" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-extrabold text-stone-800 focus:outline-none focus:border-haymanOrange">
+                            <option value="967739308272">واتساب المطعم الرئيسي (739308272)</option>
+                            <option value="967779530135">واتساب المطعم الاحتياطي (779530135)</option>
+                        </select>
+                    </div>
+
+                    <!-- ملاحظات -->
+                    <div>
+                        <label class="block text-xs font-bold text-stone-600 mb-1">ملاحظات إضافية (اختياري)</label>
+                        <input type="text" id="cust-notes" placeholder="مثال: ثومية زيادة، بدون شطة..." class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-haymanOrange">
+                    </div>
+                </div>
+            </div>
+
+            <!-- زر الإرسال النهائي للواتساب -->
+            <div class="bg-white border-t border-amber-200 p-4 shrink-0">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold text-stone-600">الإجمالي المطلوب:</span>
+                    <span id="checkout-total-price" class="text-xl font-black text-haymanRust">0 ريال</span>
+                </div>
+                <button onclick="submitOrderWhatsApp()" class="w-full bg-[#25D366] hover:bg-[#1fb858] active:scale-[0.99] transition text-white font-black py-3.5 px-5 rounded-2xl shadow-lg shadow-green-500/25 flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                    <span>إرسال الطلب عبر واتساب</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة التحقق برمز PIN للإدارة -->
+    <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeAdminModals()" class="fixed inset-0 bg-stone-900/65 backdrop-blur-xs"></div>
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 relative z-10 shadow-2xl border border-amber-200 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-haymanBrown flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="text-lg font-black text-stone-800">لوحة إدارة مطعم أبو هيمان</h3>
+            <p class="text-xs text-stone-500 mt-1">أدخل الرمز السري للإدارة (الرمز الافتراضي: <span class="font-black text-haymanOrange">1234</span>)</p>
+            <input type="password" id="admin-pin-input" maxlength="6" placeholder="****" class="w-full text-center tracking-widest text-xl font-black bg-stone-100 border border-stone-300 rounded-xl py-2.5 mt-4 focus:outline-none focus:border-haymanOrange">
+            <div class="flex items-center gap-2 mt-4">
+                <button onclick="verifyAdminPin()" class="flex-1 bg-haymanBrown hover:bg-haymanRust text-white font-bold py-2.5 rounded-xl transition">دخول</button>
+                <button onclick="closeAdminModals()" class="px-4 py-2.5 bg-stone-100 text-stone-700 font-bold rounded-xl">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة لوحة الإدارة (إضافة عروض/أصناف وتغيير أرقام الواتساب) -->
+    <div id="admin-panel-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeAdminModals()" class="fixed inset-0 bg-stone-900/65 backdrop-blur-xs"></div>
+        <div class="bg-white rounded-3xl w-full max-w-md p-5 relative z-10 shadow-2xl border border-amber-200 max-h-[90vh] overflow-y-auto space-y-5">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <h3 class="text-base font-black text-haymanBrown flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-haymanOrange"></i>
+                    إدارة العروض والمنيو والواتساب
+                </h3>
+                <button onclick="closeAdminModals()" class="text-stone-400 hover:text-stone-700 w-8 h-8 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- إضافة عرض أو صنف جديد -->
+            <div class="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200 space-y-3">
+                <h4 class="text-xs font-black text-haymanBrown">➕ إضافة عرض جديد أو صنف للمنيو</h4>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 mb-1">القسم</label>
+                    <select id="admin-item-cat" class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-bold">
+                        <option value="قسم العروض">🔥 قسم العروض</option>
+                        <option value="قسم الشاورما">🌯 قسم الشاورما</option>
+                        <option value="قسم الفيتاء">🥙 قسم الفيتاء</option>
+                        <option value="قسم الكرسبي">🍗 قسم الكرسبي</option>
+                        <option value="قسم الأطباق">🍽️ قسم الأطباق</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 mb-1">اسم العرض أو الوجبة *</label>
+                    <input type="text" id="admin-item-name" placeholder="مثال: عرض العائلة (2 كرسبي + 2 شاورما)" class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 mb-1">وصف مكونات العرض (اختياري)</label>
+                    <input type="text" id="admin-item-desc" placeholder="مثال: مع بطاطس وثومية وبيبسي عائلي" class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-700 mb-1">السعر (ريال يمني) *</label>
+                    <input type="number" id="admin-item-price" placeholder="2500" class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <button onclick="adminAddItem()" class="w-full bg-haymanOrange hover:bg-haymanRust text-white font-extrabold py-2.5 rounded-xl text-xs transition shadow-xs">
+                    حفظ وإضافة للمنيو فوراً
+                </button>
+            </div>
+
+            <!-- إعدادات الواتساب ومحفظة جيب -->
+            <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-3">
+                <h4 class="text-xs font-black text-stone-800">📱 إعدادات الواتساب ومحفظة جيب</h4>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">رقم الواتساب الافتراضي (مع 967)</label>
+                    <input type="tel" id="admin-whatsapp-num" dir="ltr" class="w-full text-left bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">رقم حساب محفظة جيب للتحويل</label>
+                    <input type="text" id="admin-wallet-num" dir="ltr" class="w-full text-left bg-white border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold">
+                </div>
+                <button onclick="adminSaveSettings()" class="w-full bg-haymanBrown hover:bg-stone-800 text-white font-extrabold py-2.5 rounded-xl text-xs transition">
+                    حفظ إعدادات الأرقام
+                </button>
+            </div>
+
+            <div class="text-center pt-1">
+                <button onclick="resetDefaultMenu()" class="text-[11px] text-red-600 underline font-bold">استعادة القائمة الافتراضية الأصلية</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. البيانات الأصلية المطابقة لصورة منيو مطعم أبو هيمان
+        // ==========================================
+        const DEFAULT_MENU = [
+            // قسم العروض (مميز في الأعلى)
+            { id: 101, category: "قسم العروض", name: "عرض التوفير الثلاثي", desc: "كرسبي رول مسحب + شاورما عربي + طبق فلافل عادي", price: 1700, isOffer: true },
+            { id: 102, category: "قسم العروض", name: "عرض الشاورما والكرسبي", desc: "2 شاورما صاروخ + كرسبي مسحب دجاج مع ثومية", price: 2300, isOffer: true },
+
+            // قسم الشاورما
+            { id: 201, category: "قسم الشاورما", name: "شاورما عربي", desc: "", price: 400 },
+            { id: 202, category: "قسم الشاورما", name: "شاورما عربي مع الجبن", desc: "", price: 500 },
+            { id: 203, category: "قسم الشاورما", name: "شاورما عربي صاروخ", desc: "", price: 700 },
+            { id: 204, category: "قسم الشاورما", name: "شاورما عربي صاروخ مع الجبن", desc: "", price: 900 },
+            { id: 205, category: "قسم الشاورما", name: "شاورما موكا صغير", desc: "", price: 400 },
+            { id: 206, category: "قسم الشاورما", name: "شاورما موكا صغير مع الجبن", desc: "", price: 500 },
+            { id: 207, category: "قسم الشاورما", name: "شاورما موكا صاروخ", desc: "", price: 700 },
+            { id: 208, category: "قسم الشاورما", name: "شاورما صاروخ مع الجبن", desc: "", price: 900 },
+
+            // قسم الفيتاء
+            { id: 301, category: "قسم الفيتاء", name: "فيتاء عربي", desc: "", price: 400 },
+            { id: 302, category: "قسم الفيتاء", name: "فيتاء عربي مع الجبن", desc: "", price: 500 },
+            { id: 303, category: "قسم الفيتاء", name: "فيتاء عربي صاروخ", desc: "", price: 700 },
+            { id: 304, category: "قسم الفيتاء", name: "فيتاء عربي صاروخ مع الجبن", desc: "", price: 900 },
+            { id: 305, category: "قسم الفيتاء", name: "فيتاء موكا صغير", desc: "", price: 400 },
+            { id: 306, category: "قسم الفيتاء", name: "فيتاء موكا صغير مع الجبن", desc: "", price: 500 },
+            { id: 307, category: "قسم الفيتاء", name: "فيتاء موكا صاروخ", desc: "", price: 800 },
+            { id: 308, category: "قسم الفيتاء", name: "فيتاء موكا صاروخ مع الجبن", desc: "", price: 900 },
+
+            // قسم الكرسبي
+            { id: 401, category: "قسم الكرسبي", name: "كرسبي مسحب دجاج أصابع مع ثومية", desc: "", price: 1100 },
+            { id: 402, category: "قسم الكرسبي", name: "كرسبي مسحب مع الجبن وثومية", desc: "", price: 1500 },
+            { id: 403, category: "قسم الكرسبي", name: "كرسبي رول مسحب", desc: "", price: 1000 },
+            { id: 404, category: "قسم الكرسبي", name: "كرسبي رول مسحب دبل", desc: "", price: 1700 },
+            { id: 405, category: "قسم الكرسبي", name: "كرسبي رول شاورما", desc: "", price: 1500 },
+            { id: 406, category: "قسم الكرسبي", name: "كرسبي رول شاورما دبل", desc: "", price: 2000 },
+
+            // قسم الأطباق
+            { id: 501, category: "قسم الأطباق", name: "طبق فلافل عادي", desc: "", price: 500 },
+            { id: 502, category: "قسم الأطباق", name: "طبق فلافل كبير", desc: "", price: 800 },
+            { id: 503, category: "قسم الأطباق", name: "طبق فلافل عربي", desc: "", price: 1200 },
+            { id: 504, category: "قسم الأطباق", name: "طبق شاورما عادي", desc: "", price: 1100 },
+            { id: 505, category: "قسم الأطباق", name: "طبق شاورما عادي مع الجبن", desc: "", price: 1500 },
+            { id: 506, category: "قسم الأطباق", name: "طبق شاورما عربي مع الجبن", desc: "", price: 1500 },
+            { id: 507, category: "قسم الأطباق", name: "طبق فيتاء", desc: "", price: 1100 },
+            { id: 508, category: "قسم الأطباق", name: "طبق فيتاء عربي مع الجبن", desc: "", price: 1500 }
+        ];
+
+        const CATEGORIES_ORDER = [
+            { id: "الكل", label: "الكل", icon: "📋" },
+            { id: "قسم العروض", label: "قسم العروض", icon: "🔥" },
+            { id: "قسم الشاورما", label: "قسم الشاورما", icon: "🌯" },
+            { id: "قسم الفيتاء", label: "قسم الفيتاء", icon: "🥙" },
+            { id: "قسم الكرسبي", label: "قسم الكرسبي", icon: "🍗" },
+            { id: "قسم الأطباق", label: "قسم الأطباق", icon: "🍽️" }
+        ];
+
+        let menuData = [];
+        let appSettings = {
+            defaultWhatsapp: "967739308272",
+            walletNumber: "779530135"
+        };
+        let activeCategory = "الكل";
+        let cart = {}; // { itemId: quantity }
+
+        // ==========================================
+        // 2. تحميل البيانات عند تشغيل التطبيق
+        // ==========================================
+        function initializeApp() {
+            try {
+                let savedMenu = null;
+                let savedSettings = null;
+
+                try {
+                    savedMenu = localStorage.getItem('abuHayman_menu_v1');
+                    savedSettings = localStorage.getItem('abuHayman_settings_v1');
+                } catch (storageError) {
+                    // Continue with the built-in menu if storage is unavailable.
+                }
+
+                menuData = savedMenu ? JSON.parse(savedMenu) : [...DEFAULT_MENU];
+                if (!Array.isArray(menuData) || menuData.length === 0) {
+                    menuData = [...DEFAULT_MENU];
+                }
+
+                if (savedSettings) {
+                    const parsedSettings = JSON.parse(savedSettings);
+                    if (parsedSettings && typeof parsedSettings === 'object') {
+                        appSettings = { ...appSettings, ...parsedSettings };
+                    }
+                }
+
+                applySettingsToUI();
+                renderCategoryTabs();
+                renderMenu();
+                updateCartSummary();
+            } catch (error) {
+                console.error('تعذر تشغيل المنيو:', error);
+                menuData = [...DEFAULT_MENU];
+                try {
+                    renderCategoryTabs();
+                    renderMenu();
+                    updateCartSummary();
+                } catch (renderError) {
+                    const container = document.getElementById('menu-container');
+                    if (container) {
+                        container.innerHTML = '<p style="padding:20px;text-align:center;background:#fff;border-radius:12px">تعذر تحميل المنيو. أعد تحميل الصفحة وتأكد من اتصال الإنترنت.</p>';
+                    }
+                    console.error('تعذر عرض المنيو:', renderError);
+                }
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeApp, { once: true });
+        } else {
+            initializeApp();
+        }
+
+        function applySettingsToUI() {
+            const walletDisplay = document.getElementById('display-wallet-num');
+            if (walletDisplay) walletDisplay.textContent = appSettings.walletNumber;
+            const waSelect = document.getElementById('target-whatsapp-select');
+            if (!waSelect) return;
+            // التحقق إذا كان الرقم المخصص موجوداً في القائمة
+            let exists = false;
+            for (let opt of waSelect.options) {
+                if (opt.value === appSettings.defaultWhatsapp) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists && appSettings.defaultWhatsapp) {
+                const newOpt = document.createElement('option');
+                newOpt.value = appSettings.defaultWhatsapp;
+                newOpt.textContent = `واتساب مخصص (${appSettings.defaultWhatsapp})`;
+                waSelect.prepend(newOpt);
+            }
+            waSelect.value = appSettings.defaultWhatsapp;
+        }
+
+        // ==========================================
+        // 3. عرض التبويبات والمنيو بنفس هوية المطعم
+        // ==========================================
+        function renderCategoryTabs() {
+            const container = document.getElementById('category-tabs');
+            container.innerHTML = CATEGORIES_ORDER.map(cat => {
+                const isActive = activeCategory === cat.id;
+                return `
+                    <button onclick="selectCategory('${cat.id}')" 
+                        class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all ${
+                            isActive 
+                            ? 'bg-haymanBrown text-white shadow-sm' 
+                            : 'bg-white text-haymanBrown border border-amber-200 hover:bg-amber-50'
+                        }">
+                        <span>${cat.icon}</span>
+                        <span>${cat.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(catId) {
+            activeCategory = catId;
+            renderCategoryTabs();
+            renderMenu();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            clearBtn.classList.toggle('hidden', query.length === 0);
+
+            const container = document.getElementById('menu-container');
+            let html = '';
+
+            const sectionsToRender = CATEGORIES_ORDER.filter(c => c.id !== 'الكل' && (activeCategory === 'الكل' || activeCategory === c.id));
+
+            sectionsToRender.forEach(section => {
+                const items = menuData.filter(item => {
+                    const matchCat = item.category === section.id;
+                    const matchQuery = !query || item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query));
+                    return matchCat && matchQuery;
+                });
+
+                if (items.length === 0) return;
+
+                const isOfferSection = section.id === "قسم العروض";
+
+                html += `
+                    <section class="space-y-2.5">
+                        <!-- بانر القسم (بني داكن مطابق للصورة) -->
+                        <div class="${isOfferSection ? 'bg-gradient-to-l from-haymanOrange to-haymanBrown border-2 border-amber-300' : 'bg-haymanBrown'} text-white text-center py-2.5 px-4 rounded-xl shadow-sm">
+                            <h2 class="text-base sm:text-lg font-black tracking-wide flex items-center justify-center gap-2">
+                                <span>${section.icon}</span>
+                                <span>${section.label}</span>
+                            </h2>
+                        </div>
+
+                        <!-- قائمة الأصناف -->
+                        <div class="space-y-2">
+                            ${items.map(item => renderItemCard(item)).join('')}
+                        </div>
+                    </section>
+                `;
+            });
+
+            if (!html) {
+                html = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-amber-200">
+                        <p class="text-base font-extrabold text-haymanBrown">لم يتم العثور على وجبة مطابقة لبحثك</p>
+                        <button onclick="clearSearch(); selectCategory('الكل');" class="mt-3 bg-haymanOrange text-white text-xs font-bold px-4 py-2 rounded-xl">عرض جميع الأصناف</button>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderItemCard(item) {
+            const qty = cart[item.id] || 0;
+            const isOffer = item.isOffer || item.category === "قسم العروض";
+
+            return `
+                <div class="${isOffer ? 'bg-haymanBeige border-amber-400' : 'bg-haymanCream border-amber-200/90'} border rounded-xl p-2.5 sm:p-3 shadow-2xs flex items-center justify-between gap-2.5 transition hover:border-haymanOrange">
+                    <!-- اسم الصنف على اليمين -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-extrabold text-stone-900 leading-snug">${item.name}</h3>
+                            ${isOffer ? '<span class="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">عرض خاص</span>' : ''}
+                        </div>
+                        ${item.desc ? `<p class="text-xs text-stone-600 font-semibold mt-0.5 leading-relaxed">${item.desc}</p>` : ''}
+                    </div>
+
+                    <!-- السعر وزر الإضافة على اليسار -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <!-- شارة السعر باللون البرتقالي المحروق مطابق للصورة -->
+                        <div class="bg-haymanOrange text-white px-2.5 py-1 rounded-lg font-black text-xs sm:text-sm shadow-2xs whitespace-nowrap">
+                            ${item.price.toLocaleString()} <span class="text-[11px] font-bold">ريال</span>
+                        </div>
+
+                        <!-- أزرار التحكم بالكمية -->
+                        ${qty === 0 ? `
+                            <button onclick="changeQty(${item.id}, 1)" class="bg-haymanBrown hover:bg-haymanRust active:scale-95 transition text-white text-xs font-extrabold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-2xs">
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                                <span>أضف</span>
+                            </button>
+                        ` : `
+                            <div class="flex items-center gap-1.5 bg-white border border-haymanOrange rounded-lg px-1.5 py-1 shadow-2xs">
+                                <button onclick="changeQty(${item.id}, 1)" class="w-6 h-6 rounded bg-haymanOrange text-white flex items-center justify-center text-xs font-black">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                                <span class="w-5 text-center font-black text-xs text-haymanBrown">${qty}</span>
+                                <button onclick="changeQty(${item.id}, -1)" class="w-6 h-6 rounded bg-amber-100 text-haymanBrown flex items-center justify-center text-xs font-black">
+                                    <i class="fa-solid fa-minus"></i>
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 4. إدارة سلة المشتريات
+        // ==========================================
+        function changeQty(itemId, delta) {
+            const current = cart[itemId] || 0;
+            const next = current + delta;
+
+            if (next <= 0) {
+                delete cart[itemId];
+            } else {
+                cart[itemId] = next;
+                if (current === 0) {
+                    const item = menuData.find(i => i.id === itemId);
+                    if (item) showToast(`تمت إضافة "${item.name}" للسلة`, 'success');
+                }
+            }
+
+            renderMenu();
+            updateCartSummary();
+        }
+
+        function clearCart() {
+            cart = {};
+            renderMenu();
+            updateCartSummary();
+            closeCheckoutModal();
+            showToast('تم إفراغ السلة', 'info');
+        }
+
+        function updateCartSummary() {
+            let totalQty = 0;
+            let totalPrice = 0;
+            let listHtml = '';
+
+            for (const [idStr, qty] of Object.entries(cart)) {
+                const item = menuData.find(i => i.id === parseInt(idStr));
+                if (!item) continue;
+
+                const sub = item.price * qty;
+                totalQty += qty;
+                totalPrice += sub;
+
+                listHtml += `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <h4 class="text-xs sm:text-sm font-extrabold text-stone-800 truncate">${item.name}</h4>
+                            <span class="text-xs font-black text-haymanOrange">${sub.toLocaleString()} ريال</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg p-1 shrink-0">
+                            <button onclick="changeQty(${item.id}, 1)" class="w-6 h-6 rounded bg-haymanOrange text-white flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                            <span class="w-5 text-center font-black text-xs">${qty}</span>
+                            <button onclick="changeQty(${item.id}, -1)" class="w-6 h-6 rounded bg-white text-haymanBrown border border-amber-200 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const floatingBar = document.getElementById('floating-cart');
+            if (totalQty > 0) {
+                floatingBar.classList.remove('translate-y-full');
+            } else {
+                floatingBar.classList.add('translate-y-full');
+                closeCheckoutModal();
+            }
+
+            document.getElementById('cart-badge').textContent = totalQty;
+            document.getElementById('cart-total-bar').textContent = `${totalPrice.toLocaleString()} ريال`;
+            document.getElementById('checkout-total-price').textContent = `${totalPrice.toLocaleString()} ريال`;
+            document.getElementById('checkout-items-list').innerHTML = listHtml;
+        }
+
+        function openCheckoutModal() {
+            if (Object.keys(cart).length === 0) return;
+            document.getElementById('checkout-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('checkout-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // ==========================================
+        // 5. رفع الموقع GPS وخيارات الدفع
+        // ==========================================
+        function captureGPSLocation() {
+            const btn = document.getElementById('gps-btn');
+            const status = document.getElementById('gps-status');
+
+            if (!navigator.geolocation) {
+                showToast('متصفحك لا يدعم خدمة تحديد الموقع GPS', 'error');
+                return;
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري التحديد...</span>';
+            status.classList.remove('hidden');
+            status.textContent = 'يرجى السماح للمتصفح بالوصول للموقع...';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    const mapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+                    document.getElementById('cust-gps-url').value = mapsUrl;
+
+                    btn.innerHTML = '<span>✅ تم رفع الموقع</span>';
+                    btn.classList.replace('bg-haymanOrange', 'bg-green-600');
+                    status.textContent = 'تم حفظ رابط موقعك على خرائط جوجل وسيُرسل مع الطلب.';
+                    status.classList.replace('text-amber-800', 'text-green-700');
+                    showToast('تم تحديد موقعك بنجاح!', 'success');
+                },
+                () => {
+                    btn.innerHTML = '<span>📍 رفع موقعي الحالي GPS</span>';
+                    status.textContent = 'تعذر تحديد الموقع تلقائياً، يرجى التأكد من تفعيل GPS أو كتابة العنوان يدوياً.';
+                    showToast('تعذر الوصول للموقع، فعّل GPS في هاتفك', 'error');
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function toggleWalletInfo() {
+            const method = document.querySelector('input[name="paymentType"]:checked').value;
+            const box = document.getElementById('jaib-wallet-box');
+            box.classList.toggle('hidden', !method.includes('جيب'));
+        }
+
+        function copyText(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            const input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast(`تم نسخ الرقم: ${text}`, 'success');
+        }
+
+        // ==========================================
+        // 6. إرسال الفاتورة إلى واتساب المطعم
+        // ==========================================
+        function submitOrderWhatsApp() {
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const address = document.getElementById('cust-address').value.trim();
+            const gpsUrl = document.getElementById('cust-gps-url').value;
+            const payment = document.querySelector('input[name="paymentType"]:checked').value;
+            const notes = document.getElementById('cust-notes').value.trim();
+            const targetWa = document.getElementById('target-whatsapp-select').value;
+
+            if (!name) {
+                showToast('يرجى كتابة الاسم الكريم', 'error');
+                document.getElementById('cust-name').focus();
+                return;
+            }
+            if (!phone) {
+                showToast('يرجى كتابة رقم الجوال', 'error');
+                document.getElementById('cust-phone').focus();
+                return;
+            }
+            if (!address && !gpsUrl) {
+                showToast('يرجى كتابة العنوان أو رفع الموقع الحالي GPS', 'error');
+                document.getElementById('cust-address').focus();
+                return;
+            }
+
+            let total = 0;
+            let itemsLines = '';
+            let count = 1;
+
+            for (const [idStr, qty] of Object.entries(cart)) {
+                const item = menuData.find(i => i.id === parseInt(idStr));
+                if (!item) continue;
+                const sub = item.price * qty;
+                total += sub;
+                itemsLines += `${count}. *${item.name}*\n   العدد: ${qty} × ${item.price} = *${sub.toLocaleString()} ريال*\n`;
+                count++;
+            }
+
+            const orderId = Math.floor(1000 + Math.random() * 9000);
+
+            let receipt = `🔥 *طلب جديد - مطعم أبو هيمان* 🔥\n`;
+            receipt += `رقم الطلب: #${orderId}\n`;
+            receipt += `━━━━━━━━━━━━━━━\n`;
+            receipt += `👤 *الاسم:* ${name}\n`;
+            receipt += `📱 *الجوال:* ${phone}\n`;
+            if (address) receipt += `🏠 *العنوان:* ${address}\n`;
+            if (gpsUrl) receipt += `📍 *الموقع GPS:* ${gpsUrl}\n`;
+            receipt += `💳 *طريقة الدفع:* ${payment}\n`;
+            receipt += `━━━━━━━━━━━━━━━\n`;
+            receipt += `📋 *الطلبات:*\n\n`;
+            receipt += itemsLines;
+            receipt += `━━━━━━━━━━━━━━━\n`;
+            receipt += `💰 *الإجمالي: ${total.toLocaleString()} ريال يمني*\n`;
+            if (notes) receipt += `📝 *ملاحظات:* ${notes}\n`;
+            receipt += `━━━━━━━━━━━━━━━\n`;
+            receipt += `أهلاً وسهلاً بكم • طعم يجنن وسعر على قد اليد`;
+
+            const cleanWa = targetWa.replace(/[^0-9]/g, '');
+            const url = `https://wa.me/${cleanWa}?text=${encodeURIComponent(receipt)}`;
+            window.open(url, '_blank');
+        }
+
+        // ==========================================
+        // 7. لوحة الإدارة (PIN: 1234)
+        // ==========================================
+        function openAdminAuthModal() {
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('admin-pin-modal').classList.remove('hidden');
+        }
+
+        function closeAdminModals() {
+            document.getElementById('admin-pin-modal').classList.add('hidden');
+            document.getElementById('admin-panel-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            if (pin === '1234') {
+                document.getElementById('admin-pin-modal').classList.add('hidden');
+                document.getElementById('admin-whatsapp-num').value = appSettings.defaultWhatsapp;
+                document.getElementById('admin-wallet-num').value = appSettings.walletNumber;
+                document.getElementById('admin-panel-modal').classList.remove('hidden');
+            } else {
+                showToast('الرمز السري غير صحيح (الافتراضي 1234)', 'error');
+            }
+        }
+
+        function adminAddItem() {
+            const category = document.getElementById('admin-item-cat').value;
+            const name = document.getElementById('admin-item-name').value.trim();
+            const desc = document.getElementById('admin-item-desc').value.trim();
+            const price = parseInt(document.getElementById('admin-item-price').value);
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('يرجى إدخال اسم العرض/الوجبة والسعر', 'error');
+                return;
+            }
+
+            const newItem = {
+                id: Date.now(),
+                category: category,
+                name: name,
+                desc: desc,
+                price: price,
+                isOffer: category === "قسم العروض"
+            };
+
+            menuData.unshift(newItem);
+            localStorage.setItem('abuHayman_menu_v1', JSON.stringify(menuData));
+
+            document.getElementById('admin-item-name').value = '';
+            document.getElementById('admin-item-desc').value = '';
+            document.getElementById('admin-item-price').value = '';
+
+            renderMenu();
+            closeAdminModals();
+            showToast(`تمت إضافة "${name}" بنجاح!`, 'success');
+        }
+
+        function adminSaveSettings() {
+            const wa = document.getElementById('admin-whatsapp-num').value.trim();
+            const wallet = document.getElementById('admin-wallet-num').value.trim();
+
+            if (wa) appSettings.defaultWhatsapp = wa;
+            if (wallet) appSettings.walletNumber = wallet;
+
+            localStorage.setItem('abuHayman_settings_v1', JSON.stringify(appSettings));
+            applySettingsToUI();
+            closeAdminModals();
+            showToast('تم حفظ إعدادات الواتساب والمحفظة', 'success');
+        }
+
+        function resetDefaultMenu() {
+            menuData = [...DEFAULT_MENU];
+            localStorage.removeItem('abuHayman_menu_v1');
+            renderMenu();
+            closeAdminModals();
+            showToast('تمت استعادة القائمة الأصلية', 'info');
+        }
+
+        // ==========================================
+        // 8. نظام التنبيهات العائمة
+        // ==========================================
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                success: 'bg-green-700 text-white',
+                error: 'bg-red-700 text-white',
+                info: 'bg-haymanDark text-amber-200'
+            };
+            el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-extrabold text-center transition-all duration-300 transform -translate-y-3 opacity-0`;
+            el.textContent = msg;
+            container.appendChild(el);
+
+            requestAnimationFrame(() => el.classList.remove('-translate-y-3', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('-translate-y-3', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
