@@ -33,6 +33,14 @@
         }
     </script>
     <style>
+        :root { color-scheme: light; }
+        html, body {
+            min-height: 100%;
+            background: #FDF8F3 !important;
+            color: #292524;
+        }
+        body { margin: 0; }
+        #menu-container { min-height: 180px; }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -424,28 +432,62 @@
         // ==========================================
         // 2. تحميل البيانات عند تشغيل التطبيق
         // ==========================================
-        window.onload = function() {
+        function initializeApp() {
             try {
-                const savedMenu = localStorage.getItem('abuHayman_menu_v1');
-                menuData = savedMenu ? JSON.parse(savedMenu) : [...DEFAULT_MENU];
+                let savedMenu = null;
+                let savedSettings = null;
 
-                const savedSettings = localStorage.getItem('abuHayman_settings_v1');
-                if (savedSettings) {
-                    appSettings = JSON.parse(savedSettings);
+                try {
+                    savedMenu = localStorage.getItem('abuHayman_menu_v1');
+                    savedSettings = localStorage.getItem('abuHayman_settings_v1');
+                } catch (storageError) {
+                    // Continue with the built-in menu if storage is unavailable.
                 }
-            } catch (e) {
-                menuData = [...DEFAULT_MENU];
-            }
 
-            applySettingsToUI();
-            renderCategoryTabs();
-            renderMenu();
-            updateCartSummary();
-        };
+                menuData = savedMenu ? JSON.parse(savedMenu) : [...DEFAULT_MENU];
+                if (!Array.isArray(menuData) || menuData.length === 0) {
+                    menuData = [...DEFAULT_MENU];
+                }
+
+                if (savedSettings) {
+                    const parsedSettings = JSON.parse(savedSettings);
+                    if (parsedSettings && typeof parsedSettings === 'object') {
+                        appSettings = { ...appSettings, ...parsedSettings };
+                    }
+                }
+
+                applySettingsToUI();
+                renderCategoryTabs();
+                renderMenu();
+                updateCartSummary();
+            } catch (error) {
+                console.error('تعذر تشغيل المنيو:', error);
+                menuData = [...DEFAULT_MENU];
+                try {
+                    renderCategoryTabs();
+                    renderMenu();
+                    updateCartSummary();
+                } catch (renderError) {
+                    const container = document.getElementById('menu-container');
+                    if (container) {
+                        container.innerHTML = '<p style="padding:20px;text-align:center;background:#fff;border-radius:12px">تعذر تحميل المنيو. أعد تحميل الصفحة وتأكد من اتصال الإنترنت.</p>';
+                    }
+                    console.error('تعذر عرض المنيو:', renderError);
+                }
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeApp, { once: true });
+        } else {
+            initializeApp();
+        }
 
         function applySettingsToUI() {
-            document.getElementById('display-wallet-num').textContent = appSettings.walletNumber;
+            const walletDisplay = document.getElementById('display-wallet-num');
+            if (walletDisplay) walletDisplay.textContent = appSettings.walletNumber;
             const waSelect = document.getElementById('target-whatsapp-select');
+            if (!waSelect) return;
             // التحقق إذا كان الرقم المخصص موجوداً في القائمة
             let exists = false;
             for (let opt of waSelect.options) {
